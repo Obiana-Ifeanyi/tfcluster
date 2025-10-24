@@ -32,37 +32,44 @@ module "eks_deps" {
 }
 
 module "eks" {
-  source          = "terraform-aws-modules/eks/aws"
-  cluster_name    = "prod-cluster"
-  cluster_version = "1.31"
-  vpc_id          = module.vpc.vpc_id
-  subnet_ids      = module.vpc.public_subnet_ids
-  control_plane_subnet_ids = module.vpc.public_subnet_ids # For public endpoint edit later
+  source = "terraform-aws-modules/eks/aws"
+  version = "~> 21.0"
 
-  # EKS Addons configuration
-  cluster_addons = {
+  name = "prod-cluster"
+  kubernetes_version = "1.33"
+
+  addons = {
     coredns                = {}
-    eks-pod-identity-agent = {}
+    eks-pod-identity-agent = {
+      before_compute = true
+    }
     kube-proxy             = {}
-    vpc-cni                = {}
-  }
-
-
-  eks_managed_node_groups = {
-    prod-nodes = {
-      desired_capacity = 3 # This value is ignored after the initial creation of the node group
-      max_capacity     = 5
-      min_capacity     = 2
-      instance_type    = "t3.medium"
-      node_role_arn    = module.eks_deps.eks_node_role_arn
+    vpc-cni                = {
+      before_compute = true
     }
   }
 
-  cluster_enabled_log_types = ["api", "audit", "authenticator", "controllerManager", "scheduler"]
-  enable_irsa = true
+  # Optional
+  endpoint_public_access = true
 
-  cluster_endpoint_public_access  = true
+  # Optional: Adds the current caller identity as an administrator via cluster access entry
   enable_cluster_creator_admin_permissions = true
+
+  vpc_id = module.vpc.vpc_id
+  subnet_ids = module.vpc.public_subnet_ids
+
+  # EKS Managed Node Group(s)
+  eks_managed_node_groups = {
+    prod-nodes = {
+      # Starting on 1.30, AL2023 is the default AMI type for EKS managed node groups
+      ami_type       = "AL2023_x86_64_STANDARD"
+       instance_types = ["t3.medium"]
+
+      min_size     = 2
+      max_size     = 10
+      desired_size = 2
+    }
+  }
 
   tags = {
     Environment = "production"
@@ -73,8 +80,7 @@ module "eks" {
 module "karpenter" {
   source = "terraform-aws-modules/eks/aws//modules/karpenter"
 
-  cluster_name          = module.eks.cluster_name
-  enable_v1_permissions = true
+  cluster_name = module.eks.cluster_name
 
   # Name needs to match role name passed to the EC2NodeClass
   node_iam_role_use_name_prefix   = false

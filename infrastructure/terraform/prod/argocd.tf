@@ -6,15 +6,16 @@ resource "helm_release" "argocd" {
   create_namespace = true
   version          = "3.35.4"
 
-  set {
-   name  = "server.service.type"
-   value = "LoadBalancer"
- }
-
- set {
-   name  = "server.service.annotations.service\\.beta\\.kubernetes\\.io/aws-load-balancer-type"
-   value = "nlb"
- }
+  set = [
+    {
+      name  = "server.service.type"
+      value = "LoadBalancer"
+    },
+    {
+      name  = "server.service.annotations.service\\.beta\\.kubernetes\\.io/aws-load-balancer-type"
+      value = "nlb"
+    }
+  ]
 }
 
 data "kubernetes_service" "argocd_server" {

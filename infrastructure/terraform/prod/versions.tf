@@ -4,7 +4,7 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = ">= 5.81"
+      version = ">= 6.15.0, < 7.0.0"
     }
     helm = {
       source  = "hashicorp/helm"

@@ -6,20 +6,20 @@ resource "helm_release" "kube-prometheus" {
   repository = "https://prometheus-community.github.io/helm-charts"
   chart      = "kube-prometheus-stack"
 
-  set {
-    name  = "prometheus.service.type"
-    value = "LoadBalancer"
-  }
-
-  set {
-    name  = "alertmanager.service.type"
-    value = "LoadBalancer"
-  }
-
-  set {
-    name  = "grafana.service.type"
-    value = "LoadBalancer"
-  }
+  set = [
+    {
+      name  = "prometheus.service.type"
+      value = "LoadBalancer"
+    },
+    {
+      name  = "alertmanager.service.type"
+      value = "LoadBalancer"
+    },
+    {
+      name  = "grafana.service.type"
+      value = "LoadBalancer"
+    }
+  ]
 
   depends_on = [
     module.eks,
